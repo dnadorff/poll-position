@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poll Position</title>
+<meta name="description" content="Guess what percent of people said yes in real surveys, and bet higher or lower on each other.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Poll Position">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#EEF1F6">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+[hidden]{display:none!important}
+:root{
+  --bg:#EEF1F6; --surface:#FFFFFF; --surface2:#F4F6FA; --ink:#16203A; --muted:#5A6678; --line:#CBD3DF;
+  --accent:var(--brand); --accent-ink:#FFFFFF; --good:#1D8A66; --bad:#C43A2C; --warn:#9A6A12; --focus:#1F6FEB;
+  --font-display:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Trebuchet MS","Segoe UI",sans-serif;
+  --font-body:-apple-system,system-ui,"Segoe UI",Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F141E; --surface:#1A2230; --surface2:#222C3D; --ink:#ECF0F6; --muted:#A4AEBE; --line:#33405A;
+    --good:#45C294; --bad:#F27362; --warn:#E0B04F; --focus:#7AB4FF; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F141E; --surface:#1A2230; --surface2:#222C3D; --ink:#ECF0F6; --muted:#A4AEBE; --line:#33405A;
+  --good:#45C294; --bad:#F27362; --warn:#E0B04F; --focus:#7AB4FF; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font-body);-webkit-text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.app{max-width:640px;margin:0 auto;padding:10px 14px 28px;display:flex;flex-direction:column;gap:12px}
+.bar{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+.bar h1{font-family:var(--font-display);font-size:22px;margin:0;flex:1}
+.icon-btn{border:2px solid var(--line);background:var(--surface);border-radius:12px;min-width:44px;min-height:44px;padding:0 12px;font-weight:700;cursor:pointer}
+.card{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:14px}
+.big{font-family:var(--font-display);font-size:clamp(20px,5.6vw,28px);font-weight:800;line-height:1.2;margin:0}
+.muted{color:var(--muted)} p{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 18px;border-radius:14px;border:2px solid var(--line);background:var(--surface);font-weight:800;font-size:18px;cursor:pointer;touch-action:manipulation}
+.btn.go{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row > .btn{flex:1}
+.seg{display:flex;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+.seg button{flex:1;min-height:48px;border:0;background:none;font-weight:700;cursor:pointer;padding:6px 4px;font-size:15px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+label.field{display:flex;flex-direction:column;gap:6px;font-weight:700}
+.prow{display:flex;gap:8px;align-items:center}
+.prow input{flex:1;min-width:0;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--surface);padding:0 12px;font-size:18px;color:var(--ink)}
+.dot{display:inline-block;vertical-align:middle;width:16px;height:16px;border-radius:50%;flex:none;background:var(--c);border:2px solid #0003}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;background:var(--surface2);border:1px solid var(--line);font-weight:700;font-size:14px}
+.scores{display:flex;gap:6px;flex-wrap:wrap}
+.scores .chip.cur{outline:3px solid var(--accent)}
+.pass{min-height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+.pass .who{font-family:var(--font-display);font-size:clamp(30px,9vw,46px);font-weight:900}
+dialog{border:0;border-radius:20px;padding:0;max-width:min(560px,94vw);background:var(--surface);color:var(--ink)}
+dialog::backdrop{background:#0008}
+.sheet{padding:18px;display:flex;flex-direction:column;gap:10px}
+.sheet h2{margin:0;font-family:var(--font-display)}
+.sheet ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;line-height:1.35}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+table.res{width:100%;border-collapse:collapse} table.res th,table.res td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+.hero{font-family:var(--font-display);font-size:clamp(34px,11vw,54px);font-weight:900;margin:10px 0 0;text-align:center}
+.tag{text-align:center;color:var(--muted);font-weight:700}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+/* iPad and other big screens: a wider column, and everything a bit larger */
+@media (min-width:700px){
+  .app{max-width:860px;padding:16px 24px 36px}
+  body:not(.canvas-game) .app{zoom:1.15}
+}
+@media (min-width:1100px){ body:not(.canvas-game) .app{zoom:1.3} }
+
+:root{--brand:#D9363E;--accent-ink:#FFFFFF}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--brand:#FF5A5F}}
+:root[data-theme="dark"]{--brand:#FF5A5F}
+.qcard{display:flex;flex-direction:column;gap:10px}
+.readout{font-family:var(--font-display);font-size:clamp(48px,16vw,72px);font-weight:900;text-align:center;margin:0}
+.slide-row{display:flex;align-items:center;gap:10px}
+.slide-row input{flex:1;height:44px;accent-color:var(--accent)}
+.ptrack{position:relative;height:64px;margin:26px 10px 8px}
+.ptrack .line{position:absolute;left:0;right:0;top:20px;height:16px;border-radius:8px;background:var(--surface2);border:2px solid var(--line)}
+.ptrack i{position:absolute;top:14px;width:2px;height:28px;background:var(--muted);margin-left:-1px}
+.ptrack b{position:absolute;top:44px;transform:translateX(-50%);font-size:13px;color:var(--muted);font-weight:700}
+.ptrack .mk{position:absolute;top:6px;width:14px;height:44px;margin-left:-7px;border-radius:7px;background:var(--c);border:2px solid #fff;box-shadow:0 1px 4px #0005}
+.ptrack .mk.ans{width:8px;margin-left:-4px;height:56px;top:0}
+.ptrack .mk em{position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-style:normal;font-size:14px;font-weight:800;white-space:nowrap}
+.ptrack .mk.ans em{top:auto;bottom:-26px;color:var(--accent)}
+.answer{font-size:22px;text-align:center}
+.betrow{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+.betrow:last-child{border-bottom:0}
+.betrow .who{display:flex;align-items:center;gap:8px}
+.bets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bets button{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--surface2);font-weight:800;font-size:14px;cursor:pointer;line-height:1.1;padding:4px}
+.bets button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+@media (max-width:380px){.bets{grid-template-columns:repeat(2,1fr)}}
+
+</style>
+</head>
+<body class="">
+<main id="app" class="app" aria-label="Poll Position"></main>
+<script>
+// Poll Position question bank. Every figure is from the published survey named in SOURCES (see the source list spreadsheet).
+const SOURCES = {
+"PSM": {
+"name": "Pew Research Center",
+"year": 2026
+},
+"PSM24": {
+"name": "Pew Research Center",
+"year": 2024
+},
+"PMOB": {
+"name": "Pew Research Center",
+"year": 2026
+},
+"PTAT": {
+"name": "Pew Research Center",
+"year": 2023
+},
+"GALC": {
+"name": "Gallup",
+"year": 2025
+},
+"YFOOD": {
+"name": "YouGov",
+"year": 2025
+},
+"PPET": {
+"name": "Pew Research Center",
+"year": 2023
+},
+"PBOOK": {
+"name": "Pew Research Center",
+"year": 2025
+},
+"YPARA": {
+"name": "YouGov",
+"year": 2025
+},
+"YALIEN": {
+"name": "YouGov",
+"year": 2025
+},
+"PGAME": {
+"name": "Pew Research Center",
+"year": 2023
+},
+"CSWIM": {
+"name": "CDC",
+"year": 2023
+},
+"YPIZZA": {
+"name": "YouGov",
+"year": 2023
+},
+"YBATH": {
+"name": "YouGov",
+"year": 2022
+},
+"YTHX": {
+"name": "YouGov",
+"year": 2025
+},
+"YSLEEP": {
+"name": "YouGov",
+"year": 2024
+},
+"YPETS": {
+"name": "YouGov",
+"year": 2025
+},
+"PTEEN": {
+"name": "Pew Research Center",
+"year": 2024
+},
+"YXMAS": {
+"name": "YouGov",
+"year": 2025
+},
+"YSKILL": {
+"name": "YouGov",
+"year": 2026
+},
+"YFALL": {
+"name": "YouGov",
+"year": 2026
+},
+"YRES": {
+"name": "YouGov",
+"year": 2025
+},
+"YPLANET": {
+"name": "YouGov",
+"year": 2026
+},
+"YBOARD": {
+"name": "YouGov",
+"year": 2026
+},
+"GSPORT": {
+"name": "Gallup",
+"year": 2026
+},
+"YICE": {
+"name": "YouGov",
+"year": 2022
+},
+"YCHESS": {
+"name": "YouGov",
+"year": 2024
+},
+"PSKILL": {
+"name": "Pew Research Center",
+"year": 2025
+},
+"PNET": {
+"name": "Pew Research Center",
+"year": 2025
+},
+"YMEAL": {
+"name": "YouGov",
+"year": 2025
+},
+"GLIFE": {
+"name": "Gallup",
+"year": 2026
+},
+"YMONTH": {
+"name": "YouGov",
+"year": 2023
+},
+"YSUMMER": {
+"name": "YouGov",
+"year": 2025
+},
+"YTRAVEL": {
+"name": "YouGov",
+"year": 2026
+},
+"PCHAT": {
+"name": "Pew Research Center",
+"year": 2025
+},
+"YVAL": {
+"name": "YouGov",
+"year": 2026
+},
+"YSLEEP19": {
+"name": "YouGov",
+"year": 2019
+},
+"YBED": {
+"name": "YouGov",
+"year": 2018
+},
+"YPIE": {
+"name": "YouGov",
+"year": 2022
+},
+"YTHX21": {
+"name": "YouGov",
+"year": 2021
+},
+"YSTATES": {
+"name": "YouGov",
+"year": 2025
+},
+"YBREAK": {
+"name": "YouGov",
+"year": 2019
+},
+"PFRIEND": {
+"name": "Pew Research Center",
+"year": 2023
+},
+"PSCREEN": {
+"name": "Pew Research Center",
+"year": 2023
+},
+"YCAMP": {
+"name": "YouGov",
+"year": 2025
+},
+"YPARK": {
+"name": "YouGov",
+"year": 2022
+},
+"YLUCK": {
+"name": "YouGov",
+"year": 2022
+},
+"PMOVIE": {
+"name": "Pew Research Center",
+"year": 2025
+},
+"YCHORE": {
+"name": "YouGov",
+"year": 2025
+},
+"YDREAM": {
+"name": "YouGov",
+"year": 2022
+},
+"YBDAY": {
+"name": "YouGov",
+"year": 2022
+},
+"YJULY4": {
+"name": "YouGov",
+"year": 2025
+}
+};
+const QUESTIONS = [
+{"q": "What % of U.S. adults say they ever use YouTube?", "a": 84, "s": "PSM"},
+{"q": "What % of U.S. adults say they ever use Facebook?", "a": 70, "s": "PSM"},
+{"q": "What % of U.S. adults say they ever use Instagram?", "a": 51, "s": "PSM"},
+{"q": "What % of U.S. adults say they ever use TikTok?", "a": 37, "s": "PSM"},
+{"q": "What % of U.S. adults say they ever use Reddit?", "a": 25, "s": "PSM"},
+{"q": "What % of U.S. adults say they ever use LinkedIn?", "a": 31, "s": "PSM"},
+{"q": "What % of U.S. adults say they ever use Snapchat?", "a": 26, "s": "PSM"},
+{"q": "What % of U.S. adults say they ever use WhatsApp?", "a": 33, "s": "PSM"},
+{"q": "What % of U.S. adults say they ever use Nextdoor?", "a": 18, "s": "PSM"},
+{"q": "What % of U.S. adults say they ever use Pinterest?", "a": 36, "s": "PSM24"},
+{"q": "What % of U.S. adults own a smartphone?", "a": 91, "s": "PMOB"},
+{"q": "What % of U.S. adults own a cellphone of any kind?", "a": 98, "s": "PMOB"},
+{"q": "What % of U.S. adults have at least one tattoo?", "a": 32, "s": "PTAT"},
+{"q": "What % of U.S. adults have more than one tattoo?", "a": 22, "s": "PTAT"},
+{"q": "Of U.S. adults with a tattoo, what % say they have ever regretted getting one?", "a": 24, "s": "PTAT"},
+{"q": "What % of U.S. adults ages 30 to 49 have a tattoo?", "a": 46, "s": "PTAT"},
+{"q": "What % of U.S. adults ages 65 and older have a tattoo?", "a": 13, "s": "PTAT"},
+{"q": "What % of U.S. adults say they drink alcohol?", "a": 54, "s": "GALC"},
+{"q": "What % of Americans say a hot dog is a sandwich?", "a": 40, "s": "YFOOD"},
+{"q": "What % of Americans say a hamburger is a sandwich?", "a": 73, "s": "YFOOD"},
+{"q": "What % of Americans say chili is a stew?", "a": 60, "s": "YFOOD"},
+{"q": "What % of Americans prefer their sandwiches cut diagonally?", "a": 49, "s": "YFOOD"},
+{"q": "What % of Americans say cole slaw is a salad?", "a": 67, "s": "YFOOD"},
+{"q": "What % of Americans say they like or love pineapple on pizza?", "a": 48, "s": "YFOOD"},
+{"q": "What % of Americans prefer leftover pizza cold?", "a": 28, "s": "YFOOD"},
+{"q": "What % of Americans prefer brownies from the edge of the pan?", "a": 45, "s": "YFOOD"},
+{"q": "What % of Americans pour the milk before the cereal?", "a": 4, "s": "YFOOD"},
+{"q": "What % of Americans say you should rinse rice before cooking it?", "a": 53, "s": "YFOOD"},
+{"q": "What % of Americans say they like or love ketchup on eggs?", "a": 32, "s": "YFOOD"},
+{"q": "What % of U.S. adults have a pet?", "a": 62, "s": "PPET"},
+{"q": "What % of U.S. adults have more than one pet?", "a": 35, "s": "PPET"},
+{"q": "Of U.S. pet owners, what % say their pets are part of their family?", "a": 97, "s": "PPET"},
+{"q": "Of U.S. pet owners, what % say their pets are as much a part of the family as a human member?", "a": 51, "s": "PPET"},
+{"q": "What % of U.S. adults read all or part of at least one book in the past year?", "a": 75, "s": "PBOOK"},
+{"q": "What % of U.S. adults listened to an audiobook in the past year?", "a": 26, "s": "PBOOK"},
+{"q": "What % of U.S. adults read an e-book in the past year?", "a": 31, "s": "PBOOK"},
+{"q": "What % of U.S. adults say they read no books at all in the past year?", "a": 25, "s": "PBOOK"},
+{"q": "What % of U.S. adults say they read more than 20 books in the past year?", "a": 14, "s": "PBOOK"},
+{"q": "What % of U.S. adults took part in a book club in the past year?", "a": 7, "s": "PBOOK"},
+{"q": "What % of Americans say they have smelled an odor they couldn't explain?", "a": 32, "s": "YPARA"},
+{"q": "What % of Americans say they have heard a sound or music they couldn't explain?", "a": 31, "s": "YPARA"},
+{"q": "What % of Americans say aliens definitely or probably exist?", "a": 56, "s": "YALIEN"},
+{"q": "What % of Americans say Bigfoot definitely or probably exists?", "a": 28, "s": "YALIEN"},
+{"q": "What % of Americans say the Loch Ness monster definitely or probably exists?", "a": 22, "s": "YALIEN"},
+{"q": "What % of Americans say the Yeti definitely or probably exists?", "a": 23, "s": "YALIEN"},
+{"q": "What % of Americans say they have seen something they thought was a UFO?", "a": 21, "s": "YALIEN"},
+{"q": "What % of Americans say aliens are likely to have a sense of humor?", "a": 29, "s": "YALIEN"},
+{"q": "What % of U.S. teens (ages 13 to 17) play video games?", "a": 85, "s": "PGAME"},
+{"q": "What % of U.S. teen boys play video games?", "a": 97, "s": "PGAME"},
+{"q": "What % of U.S. teens play video games at least once a day?", "a": 41, "s": "PGAME"},
+{"q": "What % of U.S. teens have made a friend online through a video game?", "a": 40, "s": "PGAME"},
+{"q": "What % of U.S. adults say they don't know how to swim?", "a": 15, "s": "CSWIM"},
+{"q": "What % of U.S. adults say they have never taken a swimming lesson?", "a": 55, "s": "CSWIM"},
+{"q": "What % of Americans name pepperoni as their favorite pizza topping?", "a": 24, "s": "YPIZZA"},
+{"q": "What % of Americans say they eat their pizza crust?", "a": 79, "s": "YPIZZA"},
+{"q": "What % of Americans say they hate anchovies on pizza?", "a": 42, "s": "YPIZZA"},
+{"q": "What % of Americans prefer thin-crust pizza?", "a": 39, "s": "YPIZZA"},
+{"q": "What % of Americans prefer their pizza cut in triangle slices?", "a": 75, "s": "YPIZZA"},
+{"q": "What % of Americans prefer the toilet paper roll hung so the next sheet comes over the top?", "a": 57, "s": "YBATH"},
+{"q": "What % of Americans say they have dropped their phone in the toilet?", "a": 18, "s": "YBATH"},
+{"q": "What % of Americans planned to celebrate Thanksgiving in 2025?", "a": 86, "s": "YTHX"},
+{"q": "What % of Americans expected turkey at their 2025 Thanksgiving meal?", "a": 69, "s": "YTHX"},
+{"q": "What % of Americans planned to travel for Thanksgiving in 2025?", "a": 18, "s": "YTHX"},
+{"q": "What % of Americans said they were thankful in 2025?", "a": 91, "s": "YTHX"},
+{"q": "What % of U.S. adults say they often or very often wake up feeling well rested?", "a": 37, "s": "YSLEEP"},
+{"q": "What % of Americans have owned a dog at some point?", "a": 86, "s": "YPETS"},
+{"q": "What % of Americans have owned a cat at some point?", "a": 66, "s": "YPETS"},
+{"q": "What % of Americans currently have a dog?", "a": 48, "s": "YPETS"},
+{"q": "What % of Americans currently have a cat?", "a": 36, "s": "YPETS"},
+{"q": "Of U.S. dog owners, what % say their dog knows them very well?", "a": 77, "s": "YPETS"},
+{"q": "Of U.S. dog owners, what % have thrown a party for their dog?", "a": 10, "s": "YPETS"},
+{"q": "Of Americans without a dog, what % would ever consider getting one?", "a": 58, "s": "YPETS"},
+{"q": "What % of U.S. teens have a smartphone?", "a": 95, "s": "PTEEN"},
+{"q": "What % of U.S. teens use Snapchat?", "a": 55, "s": "PTEEN"},
+{"q": "What % of U.S. teens say they are online almost constantly?", "a": 46, "s": "PTEEN"},
+{"q": "What % of U.S. teens have a game console at home?", "a": 83, "s": "PTEEN"},
+{"q": "What % of U.S. teens use Facebook?", "a": 32, "s": "PTEEN"},
+{"q": "What % of Americans say they believed in Santa as children?", "a": 80, "s": "YXMAS"},
+{"q": "What % of Americans planned to have a Christmas tree at home in 2025?", "a": 71, "s": "YXMAS"},
+{"q": "Of Americans with a Christmas tree in 2025, what % had an artificial one?", "a": 81, "s": "YXMAS"},
+{"q": "What % of Americans planned to drink hot chocolate over the 2025 holidays?", "a": 67, "s": "YXMAS"},
+{"q": "What % of Americans planned to watch a holiday movie in 2025?", "a": 72, "s": "YXMAS"},
+{"q": "What % of Americans planned to listen to holiday music in 2025?", "a": 75, "s": "YXMAS"},
+{"q": "What % of Americans say they could do the Heimlich maneuver on a choking person?", "a": 55, "s": "YSKILL"},
+{"q": "What % of Americans say they could do CPR on an adult?", "a": 53, "s": "YSKILL"},
+{"q": "What % of Americans say they could survive a week alone in the wilderness?", "a": 33, "s": "YSKILL"},
+{"q": "What % of Americans say they could escape from a sinking car underwater?", "a": 29, "s": "YSKILL"},
+{"q": "What % of Americans planned to put up Halloween decorations in 2026?", "a": 43, "s": "YFALL"},
+{"q": "What % of Americans planned to hand out Halloween candy in 2026?", "a": 39, "s": "YFALL"},
+{"q": "What % of Americans planned to carve a pumpkin in 2026?", "a": 29, "s": "YFALL"},
+{"q": "What % of Americans planned to dress up in a Halloween costume in 2026?", "a": 25, "s": "YFALL"},
+{"q": "What % of Americans planned to visit a pumpkin patch in fall 2026?", "a": 24, "s": "YFALL"},
+{"q": "What % of Americans planned to visit a haunted house in fall 2026?", "a": 13, "s": "YFALL"},
+{"q": "What % of Americans planned to go on a hayride in fall 2026?", "a": 13, "s": "YFALL"},
+{"q": "What % of Americans said they would make a New Year's resolution for 2026?", "a": 31, "s": "YRES"},
+{"q": "What % of Americans said their 2026 resolution was to exercise more?", "a": 25, "s": "YRES"},
+{"q": "What % of Americans predicted 2026 would be a good or great year for them personally?", "a": 49, "s": "YRES"},
+{"q": "What % of Americans say Mars is their favorite planet (besides Earth)?", "a": 19, "s": "YPLANET"},
+{"q": "What % of Americans say Saturn is their favorite planet (besides Earth)?", "a": 14, "s": "YPLANET"},
+{"q": "What % of Americans favor the U.S. sending astronauts to Mars?", "a": 52, "s": "YPLANET"},
+{"q": "What % of Americans would visit the Moon if a safe return were guaranteed?", "a": 47, "s": "YPLANET"},
+{"q": "What % of Americans say they would definitely live in a colony on the Moon?", "a": 7, "s": "YPLANET"},
+{"q": "What % of Americans say they love or like playing board games?", "a": 65, "s": "YBOARD"},
+{"q": "What % of Americans say they have played Monopoly many times?", "a": 53, "s": "YBOARD"},
+{"q": "What % of Americans say they have never played Monopoly?", "a": 5, "s": "YBOARD"},
+{"q": "What % of Americans say they have never played Ticket to Ride?", "a": 76, "s": "YBOARD"},
+{"q": "What % of Americans play board games at least once a month?", "a": 28, "s": "YBOARD"},
+{"q": "What % of Americans play games on their phone at least once a month?", "a": 56, "s": "YBOARD"},
+{"q": "What % of Americans say they have played checkers many times?", "a": 46, "s": "YBOARD"},
+{"q": "What % of U.S. adults say football is their favorite sport to watch?", "a": 31, "s": "GSPORT"},
+{"q": "What % of U.S. adults say basketball is their favorite sport to watch?", "a": 11, "s": "GSPORT"},
+{"q": "What % of U.S. adults say soccer is their favorite sport to watch?", "a": 9, "s": "GSPORT"},
+{"q": "What % of U.S. adults say they have no favorite sport to watch?", "a": 20, "s": "GSPORT"},
+{"q": "What % of Americans say they like vanilla ice cream?", "a": 59, "s": "YICE"},
+{"q": "When choosing between the two, what % of Americans pick vanilla ice cream over chocolate?", "a": 49, "s": "YICE"},
+{"q": "What % of Americans say two scoops is the right amount of ice cream?", "a": 55, "s": "YICE"},
+{"q": "What % of Americans prefer their ice cream in a cup or bowl?", "a": 41, "s": "YICE"},
+{"q": "What % of Americans say they eat ice cream all year round?", "a": 74, "s": "YICE"},
+{"q": "What % of Americans say they don't know how to play chess?", "a": 43, "s": "YCHESS"},
+{"q": "What % of Americans play chess at least occasionally?", "a": 21, "s": "YCHESS"},
+{"q": "What % of Americans say typical chess players are smarter than average?", "a": 50, "s": "YCHESS"},
+{"q": "What % of U.S. adults say they could navigate using a compass?", "a": 76, "s": "PSKILL"},
+{"q": "What % of U.S. adults say they could fix a problem with a car's engine?", "a": 29, "s": "PSKILL"},
+{"q": "What % of U.S. adults say they could figure out a tip in their head?", "a": 86, "s": "PSKILL"},
+{"q": "What % of U.S. adults say they could explain a high-pressure system on a weather map?", "a": 39, "s": "PSKILL"},
+{"q": "What % of U.S. adults say they could grow a vegetable garden?", "a": 83, "s": "PSKILL"},
+{"q": "What % of U.S. adults say they are online almost constantly?", "a": 41, "s": "PNET"},
+{"q": "What % of U.S. adults have broadband internet at home?", "a": 78, "s": "PNET"},
+{"q": "What % of U.S. adults use the internet every day?", "a": 90, "s": "PNET"},
+{"q": "What % of Americans say dinner is their favorite meal?", "a": 50, "s": "YMEAL"},
+{"q": "What % of Americans say breakfast is their least favorite meal?", "a": 35, "s": "YMEAL"},
+{"q": "What % of Americans watch TV while they eat dinner?", "a": 63, "s": "YMEAL"},
+{"q": "What % of Americans usually eat dinner at a table?", "a": 51, "s": "YMEAL"},
+{"q": "What % of Americans eat dinner at 7 p.m. or earlier?", "a": 65, "s": "YMEAL"},
+{"q": "What % of Americans say they hate cleaning up after a meal?", "a": 21, "s": "YMEAL"},
+{"q": "What % of U.S. adults drink coffee at least once a day?", "a": 49, "s": "GLIFE"},
+{"q": "What % of U.S. adults say they never drink coffee?", "a": 26, "s": "GLIFE"},
+{"q": "What % of U.S. adults say they never drink tea?", "a": 25, "s": "GLIFE"},
+{"q": "What % of U.S. adults say they never drink energy drinks?", "a": 67, "s": "GLIFE"},
+{"q": "What % of U.S. adults consider themselves vegetarian?", "a": 5, "s": "GLIFE"},
+{"q": "What % of Americans say December is their favorite month?", "a": 15, "s": "YMONTH"},
+{"q": "What % of Americans say January is their least favorite month?", "a": 31, "s": "YMONTH"},
+{"q": "What % of Americans say summer is their favorite season?", "a": 21, "s": "YSUMMER"},
+{"q": "What % of Americans have some form of air conditioning at home?", "a": 90, "s": "YSUMMER"},
+{"q": "What % of Americans say they prefer summer temperatures of 90 degrees or hotter?", "a": 16, "s": "YSUMMER"},
+{"q": "What % of U.S. adults took some kind of leisure trip in summer 2026?", "a": 51, "s": "YTRAVEL"},
+{"q": "What % of U.S. adults chose a local trip or staycation in summer 2026 instead of their original plan?", "a": 12, "s": "YTRAVEL"},
+{"q": "What % of U.S. adults say they have ever used ChatGPT?", "a": 34, "s": "PCHAT"},
+{"q": "What % of U.S. adults say they have heard at least a little about ChatGPT?", "a": 79, "s": "PCHAT"},
+{"q": "What % of Americans planned to celebrate Valentine's Day in 2026?", "a": 37, "s": "YVAL"},
+{"q": "What % of Americans consider themselves very or somewhat romantic?", "a": 71, "s": "YVAL"},
+{"q": "What % of Americans say they enjoy Valentine's Day more than an average day?", "a": 16, "s": "YVAL"},
+{"q": "What % of Americans say they are side sleepers?", "a": 59, "s": "YSLEEP19"},
+{"q": "What % of Americans say they are light sleepers?", "a": 51, "s": "YSLEEP19"},
+{"q": "What % of Americans prefer complete silence when falling asleep?", "a": 50, "s": "YSLEEP19"},
+{"q": "What % of Americans say they always make their bed?", "a": 37, "s": "YBED"},
+{"q": "What % of Americans say they never make their bed?", "a": 7, "s": "YBED"},
+{"q": "What % of Americans say they love or like apple pie?", "a": 82, "s": "YPIE"},
+{"q": "What % of Americans say pumpkin pie is their favorite pie?", "a": 23, "s": "YPIE"},
+{"q": "What % of Americans say they love or like sweet potato pie?", "a": 54, "s": "YPIE"},
+{"q": "What % of Americans prefer white meat turkey?", "a": 39, "s": "YTHX21"},
+{"q": "What % of Americans want marshmallows on their sweet potatoes?", "a": 21, "s": "YTHX21"},
+{"q": "What % of Americans say they have visited Florida?", "a": 64, "s": "YSTATES"},
+{"q": "What % of Americans say they have been to Alaska?", "a": 12, "s": "YSTATES"},
+{"q": "What % of Americans say they have visited North Dakota?", "a": 14, "s": "YSTATES"},
+{"q": "What % of Americans say they have visited California?", "a": 50, "s": "YSTATES"},
+{"q": "What % of Americans say they have visited Washington, D.C.?", "a": 54, "s": "YSTATES"},
+{"q": "What % of Americans say scrambled is their favorite way to eat eggs at breakfast?", "a": 36, "s": "YBREAK"},
+{"q": "What % of Americans like their bacon somewhat or very crispy?", "a": 71, "s": "YBREAK"},
+{"q": "What % of Americans like their toast \"somewhat lightly toasted\"?", "a": 58, "s": "YBREAK"},
+{"q": "What % of U.S. adults say they have no close friends?", "a": 8, "s": "PFRIEND"},
+{"q": "What % of U.S. adults say they have five or more close friends?", "a": 38, "s": "PFRIEND"},
+{"q": "What % of U.S. adults say close friends are extremely or very important for a fulfilling life?", "a": 61, "s": "PFRIEND"},
+{"q": "What % of U.S. teens say they spend too much time on their smartphone?", "a": 38, "s": "PSCREEN"},
+{"q": "What % of U.S. teens say not having their phone at least sometimes makes them feel happy?", "a": 74, "s": "PSCREEN"},
+{"q": "What % of U.S. parents say they spend too much time on their own smartphone?", "a": 47, "s": "PSCREEN"},
+{"q": "What % of American adults went to sleepaway summer camp as kids?", "a": 44, "s": "YCAMP"},
+{"q": "What % of Americans say they have visited Great Smoky Mountains National Park?", "a": 28, "s": "YPARK"},
+{"q": "What % of Americans say they have visited Grand Canyon National Park?", "a": 26, "s": "YPARK"},
+{"q": "What % of Americans believe making a wish while blowing out birthday candles brings good luck?", "a": 28, "s": "YLUCK"},
+{"q": "What % of Americans believe walking under a ladder brings bad luck?", "a": 21, "s": "YLUCK"},
+{"q": "What % of Americans always or often carry or wear a lucky charm?", "a": 12, "s": "YLUCK"},
+{"q": "What % of U.S. adults saw a movie in a theater in the past year?", "a": 53, "s": "PMOVIE"},
+{"q": "What % of U.S. adults say they have never seen a movie in a theater?", "a": 7, "s": "PMOVIE"},
+{"q": "What % of Americans say they enjoy washing dishes?", "a": 27, "s": "YCHORE"},
+{"q": "What % of Americans say they hate or dislike cleaning bathrooms?", "a": 52, "s": "YCHORE"},
+{"q": "What % of Americans say they love or like preparing meals?", "a": 59, "s": "YCHORE"},
+{"q": "What % of Americans say they enjoy doing laundry?", "a": 34, "s": "YCHORE"},
+{"q": "What % of Americans say they usually or always remember their dreams?", "a": 25, "s": "YDREAM"},
+{"q": "What % of Americans say they have dreamed about being chased?", "a": 67, "s": "YDREAM"},
+{"q": "What % of Americans say they have dreamed about their teeth falling out?", "a": 27, "s": "YDREAM"},
+{"q": "What % of Americans say they have had a dream that came true later?", "a": 38, "s": "YDREAM"},
+{"q": "What % of Americans say they love their birthday?", "a": 19, "s": "YBDAY"},
+{"q": "What % of Americans say they would love or like a surprise birthday party?", "a": 63, "s": "YBDAY"},
+{"q": "What % of Americans share a birthday with someone in their immediate family?", "a": 14, "s": "YBDAY"},
+{"q": "What % of Americans planned to celebrate the Fourth of July in 2025?", "a": 49, "s": "YJULY4"}
+];
+
+const P = (() => {
+// Poll Position rules. One player guesses a survey percentage on the dial; everyone else bets higher or lower.
+const SEATS = ['nearR', 'nearL', 'left', 'farL', 'farR', 'right'];
+const LENGTHS = { quick: { name: 'Quick', turns: 1 }, classic: { name: 'Classic', turns: 2 }, long: { name: 'Long', turns: 3 } };
+const BETS = ['mlow', 'low', 'high', 'mhigh'];
+const BET_NAME = { mlow: 'Much lower', low: 'Lower', high: 'Higher', mhigh: 'Much higher' };
+const MUCH = 15; // "much" bets need the real answer at least this far from the guess
+
+function shuffle(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// order: question indexes to use, in order (the caller picks unused ones first)
+function newGame(roster, len, order) {
+  const turns = (LENGTHS[len] || LENGTHS.classic).turns;
+  const players = roster.map(p => ({ name: p.name, glyph: p.glyph, piece: p.piece, seat: p.seat, score: 0 }));
+  const rounds = [];
+  for (let t = 0; t < turns; t++) for (let i = 0; i < players.length; i++) rounds.push(i);
+  return { players, rounds, r: 0, order: order.slice(0, rounds.length + 1), phase: 'guess', guess: null, bets: {}, final: {}, last: null, winners: [] };
+}
+const isFinal = g => g.r >= g.rounds.length;
+const guesser = g => (isFinal(g) ? -1 : g.rounds[g.r]);
+const qIndex = g => g.order[g.r];
+const bettors = g => g.players.map((_, i) => i).filter(i => i !== guesser(g));
+
+const guessPoints = diff => Math.max(0, 100 - 4 * diff);
+function betRight(kind, guess, ans) {
+  const d = ans - guess;
+  if (kind === 'high') return d > 0;
+  if (kind === 'low') return d < 0;
+  if (kind === 'mhigh') return d >= MUCH;
+  if (kind === 'mlow') return d <= -MUCH;
+  return false;
+}
+const betPoints = kind => (kind === 'mhigh' || kind === 'mlow' ? 100 : 50);
+
+function setGuess(g, v) { if (g.phase !== 'guess') return false; g.guess = clamp(v); g.bets = {}; g.phase = 'bet'; return true; }
+// the guesser can still slide again until somebody bets
+function moveGuess(g, v) { if (g.phase !== 'bet' || Object.keys(g.bets).length) return false; g.guess = clamp(v); return true; }
+function bet(g, i, kind) { if (g.phase !== 'bet' || i === guesser(g) || !BETS.includes(kind)) return false; g.bets[i] = kind; return true; }
+const allBet = g => g.phase === 'bet' && bettors(g).every(i => g.bets[i]);
+
+function reveal(g, ans) {
+  if (g.phase !== 'bet') return null;
+  const gi = guesser(g), diff = Math.abs(ans - g.guess), pts = {};
+  pts[gi] = guessPoints(diff);
+  for (const i of bettors(g)) pts[i] = betRight(g.bets[i], g.guess, ans) ? betPoints(g.bets[i]) : 0;
+  for (const i in pts) g.players[i].score += pts[i];
+  g.last = { kind: 'round', ans, guess: g.guess, guesser: gi, bets: { ...g.bets }, pts, diff };
+  g.phase = 'reveal';
+  return g.last;
+}
+function setFinal(g, i, v) { if (g.phase !== 'final') return false; g.final[i] = clamp(v); return true; }
+const allFinal = g => g.phase === 'final' && g.players.every((_, i) => g.final[i] !== undefined);
+function finalReveal(g, ans) {
+  if (g.phase !== 'final') return null;
+  const pts = {};
+  g.players.forEach((p, i) => { pts[i] = 2 * guessPoints(Math.abs(ans - g.final[i])); p.score += pts[i]; });
+  g.last = { kind: 'final', ans, picks: { ...g.final }, pts };
+  g.phase = 'freveal';
+  return g.last;
+}
+function next(g) {
+  if (g.phase === 'freveal') { const top = Math.max(...g.players.map(p => p.score)); g.winners = g.players.map((p, i) => i).filter(i => g.players[i].score === top); g.phase = 'over'; return; }
+  if (g.phase !== 'reveal') return;
+  g.r++; g.guess = null; g.bets = {};
+  g.phase = isFinal(g) ? 'final' : 'guess';
+  g.final = {};
+}
+function clamp(v) { return Math.max(0, Math.min(100, Math.round(v))); }
+
+return { SEATS, LENGTHS, BETS, BET_NAME, MUCH, shuffle, newGame, isFinal, guesser, qIndex, bettors, guessPoints, betRight, betPoints, setGuess, moveGuess, bet, allBet, reveal, setFinal, allFinal, finalReveal, next };
+})();
+// Shared phone shell: player setup, hand-the-phone screens, rules, menu, sound, and saving.
+const Shell = (() => {
+  const PCOLORS = [
+    { name: 'Blue', hex: '#3B7BE0' }, { name: 'Orange', hex: '#F07A2A' }, { name: 'Green', hex: '#2FA66A' },
+    { name: 'Purple', hex: '#8E5BE0' }, { name: 'Pink', hex: '#E0559A' }, { name: 'Teal', hex: '#1E9EA8' }
+  ];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const $ = s => document.querySelector(s);
+  function load(key, def) { try { const v = JSON.parse(localStorage.getItem(key)); return v === null || v === undefined ? def : v; } catch (e) { return def; } }
+  function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* keep playing */ } }
+  const prefs = load('phone-games-prefs', { sound: true });
+  let ac = null;
+  function tone(f, d, type, v, delay) {
+    if (!prefs.sound) return;
+    try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + (delay || 0);
+      o.type = type || 'sine'; o.frequency.value = f; g.gain.setValueAtTime(v || 0.1, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + 0.05); } catch (e) { /* no sound */ }
+  }
+  const sfx = {
+    tap: () => tone(700, 0.06, 'triangle', 0.06),
+    good: () => [659, 880].forEach((f, i) => tone(f, 0.14, 'triangle', 0.1, i * 0.08)),
+    bad: () => tone(200, 0.25, 'sine', 0.09),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.2, 'triangle', 0.1, i * 0.1)),
+    roll: () => { for (let i = 0; i < 6; i++) tone(200 + Math.random() * 300, 0.04, 'square', 0.03, i * 0.05); }
+  };
+  const dot = c => `<span class="dot" style="--c:${c}" aria-hidden="true"></span>`;
+  const chip = (p, extra, cur) => `<span class="chip${cur ? ' cur' : ''}">${dot(p.color)}${esc(p.name)}${p.bot && !/robot/i.test(p.name) ? ' (robot)' : ''}${extra !== undefined ? ` · <b>${extra}</b>` : ''}</span>`;
+  function say(t) { const el = $('#live'); if (el) el.textContent = t; }
+
+  // top bar with the game name, rules and menu
+  function bar(G) { return `<div class="bar"><h1>${esc(G.name)}</h1><button class="icon-btn" data-sh="rules">Rules</button><button class="icon-btn" data-sh="menu">Menu</button></div>`; }
+  function wire(G, handlers) {
+    document.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => {
+      const a = b.dataset.sh;
+      if (a === 'rules') openSheet(G.rules + '<button class="btn go wide" data-close>Got it</button>');
+      if (a === 'menu') openSheet(`<h2>Menu</h2><button class="btn wide" data-m="sound">${prefs.sound ? 'Turn sound off' : 'Turn sound on'}</button><button class="btn wide" data-m="theme">Switch light or dark</button><button class="btn wide" data-m="new">New game (back to setup)</button><button class="btn go wide" data-close>Back to the game</button>`, m => {
+        if (m === 'sound') { prefs.sound = !prefs.sound; save('phone-games-prefs', prefs); }
+        if (m === 'theme') { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; prefs.theme = r.dataset.theme; save('phone-games-prefs', prefs); }
+        if (m === 'new' && handlers && handlers.newGame) handlers.newGame();
+      });
+    });
+  }
+  function openSheet(html, onPick) {
+    let d = $('#sheet');
+    if (!d) { d = document.createElement('dialog'); d.id = 'sheet'; document.body.appendChild(d); }
+    d.innerHTML = `<div class="sheet">${html}</div>`;
+    d.querySelectorAll('[data-close]').forEach(b => b.onclick = () => d.close());
+    d.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { d.close(); onPick && onPick(b.dataset.m); });
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  }
+
+  // setup: players (with optional robots) plus game options
+  function setup(G, onStart) {
+    const st = load(G.key + '-setup', null) || { players: G.defaultPlayers || [{ name: 'Player 1', bot: false }, { name: 'Player 2', bot: false }], opts: {} };
+    for (const o of G.options || []) if (st.opts[o.id] === undefined) st.opts[o.id] = o.def;
+    const app = $('#app');
+    function draw() {
+      const n = st.players.length;
+      const rows = st.players.map((p, i) => `<div class="prow">${dot(PCOLORS[i].hex)}<input aria-label="Player ${i + 1} name" maxlength="14" value="${esc(p.name)}" data-i="${i}">${G.bots ? `<button class="icon-btn" data-bot="${i}" aria-pressed="${p.bot}">${p.bot ? 'Robot' : 'Person'}</button>` : ''}${n > G.minP ? `<button class="icon-btn" data-del="${i}" aria-label="Remove ${esc(p.name)}">✕</button>` : ''}</div>`).join('');
+      const opts = (G.options || []).map(o => `<label class="field">${esc(o.label)}<div class="seg" role="group" aria-label="${esc(o.label)}">${o.choices.map(c => `<button data-opt="${o.id}" data-v="${c.v}" aria-pressed="${st.opts[o.id] === c.v}">${esc(c.label)}</button>`).join('')}</div></label>${o.note ? `<p class="muted">${esc(o.note(st.opts[o.id], n))}</p>` : ''}`).join('');
+      const humans = st.players.filter(p => !p.bot).length, ok = n >= G.minP && humans >= 1;
+      app.innerHTML = `${bar(G)}<p class="hero">${esc(G.name)}</p><p class="tag">${esc(G.tagline)}</p>
+        <div class="card" style="display:flex;flex-direction:column;gap:10px"><b>Players (${G.minP} to ${G.maxP})</b>${rows}
+        ${n < G.maxP ? `<div class="row"><button class="btn" data-add="0">Add a person</button>${G.bots ? '<button class="btn" data-add="1">Add a robot</button>' : ''}</div>` : ''}</div>
+        ${opts ? `<div class="card" style="display:flex;flex-direction:column;gap:12px">${opts}</div>` : ''}
+        <button class="btn go wide" data-start ${ok ? '' : 'disabled'}>${ok ? `Start with ${n} player${n === 1 ? '' : 's'}` : 'Add a person to play'}</button><div id="live" class="sr" aria-live="polite"></div>`;
+      wire(G);
+      app.querySelectorAll('input[data-i]').forEach(inp => inp.oninput = () => { st.players[inp.dataset.i].name = inp.value; save(G.key + '-setup', st); });
+      app.querySelectorAll('[data-bot]').forEach(b => b.onclick = () => { const p = st.players[b.dataset.bot]; p.bot = !p.bot; if (p.bot && /^Player \d$/.test(p.name)) p.name = 'Robot ' + (Number(b.dataset.bot) + 1); draw(); });
+      app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { st.players.splice(Number(b.dataset.del), 1); draw(); });
+      app.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const bot = b.dataset.add === '1', k = st.players.length + 1; st.players.push({ name: bot ? `Robot ${k}` : `Player ${k}`, bot }); draw(); });
+      app.querySelectorAll('[data-opt]').forEach(b => b.onclick = () => { const o = G.options.find(x => x.id === b.dataset.opt); st.opts[o.id] = typeof o.def === 'number' ? Number(b.dataset.v) : b.dataset.v; draw(); });
+      const sb = app.querySelector('[data-start]');
+      if (sb) sb.onclick = () => {
+        st.players.forEach((p, i) => { p.name = (p.name || '').trim() || (p.bot ? `Robot ${i + 1}` : `Player ${i + 1}`); });
+        save(G.key + '-setup', st);
+        onStart(st.players.map((p, i) => ({ name: p.name, bot: !!p.bot, color: PCOLORS[i].hex, colorName: PCOLORS[i].name })), { ...st.opts });
+      };
+      save(G.key + '-setup', st);
+    }
+    draw();
+  }
+  // a full screen asking the group to hand the phone to someone, so private choices stay private
+  function pass(G, name, line, onGo, handlers) {
+    const app = $('#app');
+    app.innerHTML = `${bar(G)}<div class="pass"><p class="muted">Hand the phone to</p><p class="who">${esc(name)}</p>${line ? `<p class="muted">${esc(line)}</p>` : ''}<button class="btn go wide" data-go>I'm ${esc(name)}. Show me</button></div><div id="live" class="sr" aria-live="polite"></div>`;
+    wire(G, handlers); say(`Hand the phone to ${name}.`);
+    app.querySelector('[data-go]').onclick = () => { sfx.tap(); onGo(); };
+  }
+  function shuffle(a, rnd) { rnd = rnd || Math.random; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  if (prefs.theme) document.documentElement.dataset.theme = prefs.theme;
+  if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  return { PCOLORS, esc, $, load, save, sfx, tone, dot, chip, say, bar, wire, openSheet, setup, pass, shuffle, prefs };
+})();
+
+// Poll Position for phones. Uses the same rules (P) and the same sourced questions as the Board version.
+const G = {
+  name: 'Poll Position', key: 'pollpos-phone', tagline: 'Guess the real survey number. Bet on the guesser.',
+  minP: 2, maxP: 8, bots: false,
+  options: [{ id: 'len', label: 'Game length', def: 'classic', choices: [{ v: 'quick', label: 'Quick' }, { v: 'classic', label: 'Classic' }, { v: 'long', label: 'Long' }],
+    note: (v, n) => `Everyone guesses ${P.LENGTHS[v].turns === 1 ? 'once' : P.LENGTHS[v].turns + ' times'}, then a final round: ${P.LENGTHS[v].turns * n + 1} questions.` }],
+  rules: `<h2>How to play Poll Position</h2><ul>
+    <li>Every question is a real result from a published survey, like Pew Research Center, Gallup, YouGov, or the CDC.</li>
+    <li>Players take turns as the guesser. The guesser drags the slider to a percent and locks it in.</li>
+    <li>Everyone else calls out a bet, and one person taps them in: Higher or Lower is worth 50 points. Much Higher or Much Lower is worth 100, but only if the real answer is at least 15 away from the guess.</li>
+    <li>The guesser scores 100 points for an exact guess, minus 4 for every point they are off.</li>
+    <li>In the final round, the phone goes around so everyone can guess in private. Points count double.</li>
+    <li>The most points at the end wins.</li></ul>`
+};
+const { esc, $, sfx, chip, say } = Shell;
+const KIND = { mlow: '▼▼', low: '▼', high: '▲', mhigh: '▲▲' };
+let S = Shell.load(G.key + '-game', null);
+function persist() { Shell.save(G.key + '-game', S); }
+function pickOrder(n) {
+  const used = Shell.load(G.key + '-used', []);
+  let pool = QUESTIONS.map((_, k) => k).filter(k => !used.includes(k));
+  if (pool.length < n) { pool = QUESTIONS.map((_, k) => k); Shell.save(G.key + '-used', []); }
+  const order = Shell.shuffle(pool).slice(0, n);
+  Shell.save(G.key + '-used', (pool.length === QUESTIONS.length ? [] : used).concat(order));
+  return order;
+}
+function start(players, opts) {
+  const need = P.LENGTHS[opts.len].turns * players.length + 1;
+  const g = P.newGame(players, opts.len, pickOrder(need));
+  g.players.forEach((p, i) => { p.color = players[i].color; });
+  S = { g, players, opts, live: 50, fi: 0 };
+  persist(); draw();
+}
+const q = () => QUESTIONS[P.qIndex(S.g)];
+const src = x => `Source: ${esc(SOURCES[x.s].name)}, ${SOURCES[x.s].year}`;
+const scores = () => `<div class="scores">${S.g.players.map((p, i) => chip(p, p.score, i === P.guesser(S.g))).join('')}</div>`;
+function track(marks) {
+  const ticks = [0, 25, 50, 75, 100].map(v => `<i style="left:${v}%"></i><b style="left:${v}%">${v}</b>`).join('');
+  return `<div class="ptrack" aria-hidden="true"><div class="line"></div>${ticks}${marks.map(m => `<span class="mk ${m.cls || ''}" style="left:${m.v}%;--c:${m.c}">${m.label ? `<em>${m.label}</em>` : ''}</span>`).join('')}</div>`;
+}
+function slider(v, id) {
+  return `<p class="readout" id="${id}-out">${v}%</p><div class="slide-row"><button class="icon-btn" data-nudge="-1" aria-label="One less">−</button>
+    <input type="range" min="0" max="100" step="1" value="${v}" id="${id}" aria-label="Your guess in percent"><button class="icon-btn" data-nudge="1" aria-label="One more">+</button></div>`;
+}
+function wireSlider(id, onChange) {
+  const r = $('#' + id), out = $('#' + id + '-out');
+  const set = v => { v = Math.max(0, Math.min(100, v)); r.value = v; out.textContent = v + '%'; onChange(v); };
+  r.oninput = () => set(Number(r.value));
+  document.querySelectorAll('[data-nudge]').forEach(b => b.onclick = () => { sfx.tap(); set(Number(r.value) + Number(b.dataset.nudge)); });
+}
+function draw() {
+  const app = $('#app');
+  if (!S) return Shell.setup(G, start);
+  const g = S.g, handlers = { newGame: () => { S = null; persist(); draw(); } };
+  const head = Shell.bar(G);
+  const qn = P.isFinal(g) ? 'Final round' : `Question ${g.r + 1} of ${g.rounds.length}`;
+  let body = '';
+  if (g.phase === 'guess') {
+    const gp = g.players[P.guesser(g)];
+    body = `${scores()}<div class="card qcard"><p class="muted">${qn} · <b>${esc(gp.name)}</b> is guessing</p><p class="big">${esc(q().q)}</p></div>
+      <div class="card">${slider(S.live, 'gs')}</div><button class="btn go wide" data-lock>Lock in ${S.live}%</button>`;
+  } else if (g.phase === 'bet') {
+    const gi = P.guesser(g), gp = g.players[gi];
+    const rows = P.bettors(g).map(i => { const p = g.players[i], b = g.bets[i];
+      return `<div class="betrow"><div class="who">${Shell.dot(p.color)}<b>${esc(p.name)}</b>${b ? `<span class="muted"> · ${P.BET_NAME[b]}</span>` : ''}</div><div class="bets" role="group" aria-label="${esc(p.name)}'s bet">${P.BETS.map(k => `<button data-bet="${i}" data-k="${k}" aria-pressed="${b === k}"><span aria-hidden="true">${KIND[k]}</span> ${P.BET_NAME[k]}</button>`).join('')}</div></div>`; }).join('');
+    const all = P.allBet(g);
+    body = `${scores()}<div class="card qcard"><p class="muted">${qn}</p><p class="big">${esc(q().q)}</p>${track([{ v: g.guess, c: gp.color, label: g.guess + '%' }])}<p><b>${esc(gp.name)}</b> guessed <b>${g.guess}%</b>.</p></div>
+      <div class="card"><p class="muted">Everyone else: call out your bet, and one person taps them in.</p>${rows}</div>
+      <button class="btn go wide" data-reveal ${all ? '' : 'disabled'}>${all ? 'Reveal the answer' : 'Waiting for every bet'}</button>${Object.keys(g.bets).length ? '' : '<button class="btn wide" data-regs>Change the guess</button>'}`;
+  } else if (g.phase === 'reveal') {
+    const L = g.last, gp = g.players[L.guesser];
+    const lines = g.players.map((p, i) => { const pts = L.pts[i], what = i === L.guesser ? `guessed ${L.guess}% (${L.diff} off)` : `bet ${P.BET_NAME[L.bets[i]]}`;
+      return `<tr><td>${Shell.dot(p.color)} ${esc(p.name)}</td><td>${what}</td><td><b>+${pts}</b></td></tr>`; }).join('');
+    body = `<div class="card qcard"><p class="big">${esc(q().q)}</p>${track([{ v: L.guess, c: gp.color, label: 'Guess' }, { v: L.ans, c: 'var(--accent)', label: L.ans + '%', cls: 'ans' }])}
+      <p class="answer">The answer is <b>${L.ans}%</b></p><p class="muted">${src(q())}</p></div>
+      <div class="card"><table class="res"><tbody>${lines}</tbody></table></div>${scores()}
+      <button class="btn go wide" data-next>${g.r + 1 >= g.rounds.length ? 'On to the final round' : 'Next question'}</button>`;
+  } else if (g.phase === 'final') {
+    const i = S.fi, p = g.players[i];
+    if (!S.fShow) return Shell.pass(G, p.name, 'Final round: make your guess in private.', () => { S.fShow = true; S.live = 50; persist(); draw(); }, handlers);
+    body = `<div class="card qcard"><p class="muted">Final round, double points · ${esc(p.name)}</p><p class="big">${esc(q().q)}</p></div><div class="card">${slider(S.live, 'fs')}</div>
+      <button class="btn go wide" data-flock>Lock in ${S.live}% and hide it</button>`;
+  } else if (g.phase === 'freveal') {
+    const L = g.last;
+    const marks = g.players.map((p, i) => ({ v: L.picks[i], c: p.color, label: '' })).concat([{ v: L.ans, c: 'var(--accent)', label: L.ans + '%', cls: 'ans' }]);
+    const lines = g.players.map((p, i) => `<tr><td>${Shell.dot(p.color)} ${esc(p.name)}</td><td>${L.picks[i]}%</td><td><b>+${L.pts[i]}</b></td></tr>`).join('');
+    body = `<div class="card qcard"><p class="big">${esc(q().q)}</p>${track(marks)}<p class="answer">The answer is <b>${L.ans}%</b></p><p class="muted">${src(q())}</p></div>
+      <div class="card"><table class="res"><thead><tr><th>Player</th><th>Guess</th><th>Points</th></tr></thead><tbody>${lines}</tbody></table></div><button class="btn go wide" data-next>See who won</button>`;
+  } else if (g.phase === 'over') {
+    const ws = g.winners.map(i => esc(g.players[i].name));
+    const rows = g.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.score - a.p.score).map(({ p, i }) => `<tr><td>${Shell.dot(p.color)} ${esc(p.name)}</td><td>${p.score}</td><td>${g.winners.includes(i) ? 'Winner' : ''}</td></tr>`).join('');
+    body = `<p class="hero">${ws.length === 1 ? `${ws[0]} wins!` : `${ws.join(' and ')} tie!`}</p><div class="card"><table class="res"><thead><tr><th>Player</th><th>Points</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="row"><button class="btn go" data-again>Play again</button><button class="btn" data-newp>New players</button></div>`;
+  }
+  app.innerHTML = head + body + '<div id="live" class="sr" aria-live="polite"></div>';
+  Shell.wire(G, handlers);
+  const on = (sel, fn) => app.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
+  if (g.phase === 'guess') { wireSlider('gs', v => { S.live = v; $('[data-lock]').textContent = `Lock in ${v}%`; persist(); }); on('[data-lock]', () => { P.setGuess(g, S.live); sfx.good(); say(`Guess locked at ${g.guess}%.`); persist(); draw(); }); }
+  if (g.phase === 'final' && S.fShow) { wireSlider('fs', v => { S.live = v; $('[data-flock]').textContent = `Lock in ${v}% and hide it`; }); on('[data-flock]', () => {
+    P.setFinal(g, S.fi, S.live); S.fShow = false; S.fi++; sfx.good();
+    if (S.fi >= g.players.length) { P.finalReveal(g, q().a); sfx.win(); }
+    persist(); draw(); }); }
+  on('[data-bet]', b => { P.bet(g, Number(b.dataset.bet), b.dataset.k); sfx.tap(); persist(); draw(); });
+  on('[data-regs]', () => { g.phase = 'guess'; S.live = g.guess; g.guess = null; persist(); draw(); });
+  on('[data-reveal]', () => { P.reveal(g, q().a); sfx.good(); say(`The answer is ${q().a}%.`); persist(); draw(); });
+  on('[data-next]', () => { P.next(g); S.live = 50; S.fi = 0; S.fShow = false; if (g.phase === 'over') sfx.win(); persist(); draw(); scrollTo(0, 0); });
+  on('[data-again]', () => start(S.players, S.opts));
+  on('[data-newp]', () => handlers.newGame());
+}
+draw();
+
+</script>
+</body>
+</html>
